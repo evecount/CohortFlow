@@ -9,6 +9,7 @@ import { createMemoryStore } from '../src/server/store.mjs';
 import { createStripeClient } from '../src/server/stripe.mjs';
 import { signDownloadToken } from '../src/server/email.mjs';
 import { makeTextPdf, makeScannedPdf, SAMPLE_PAPER } from './pdf-fixture.mjs';
+import { stubAiResponse } from './stub-pack.mjs';
 
 const SECRET = 'whsec_fake_integration_only';
 const DOWNLOAD_SECRET = 'download_fake_integration_only';
@@ -29,10 +30,16 @@ test('real preview -> refuse scan -> checkout -> signed webhook -> pack PDF + si
   const clock = { t: 1_800_000_000_000 };
   const stripeCalls = [];
   const resendCalls = [];
+  const aiCalls = [];
   const fakeFetch = async (url, init) => {
     if (String(url).includes('api.resend.com')) {
       resendCalls.push(JSON.parse(init.body));
       return new Response(JSON.stringify({ id: 'email_fake_int' }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (String(url).includes('ai.example.test') || String(url).includes('generateContent')) {
+      aiCalls.push({ url, init });
+      return new Response(JSON.stringify(stubAiResponse(url, { modules: 3 })),
         { status: 200, headers: { 'Content-Type': 'application/json' } });
     }
     stripeCalls.push({ url, init });
@@ -49,6 +56,8 @@ test('real preview -> refuse scan -> checkout -> signed webhook -> pack PDF + si
       publicBaseUrl: 'https://example.test', downloadLinkSecret: DOWNLOAD_SECRET,
       resendApiKey: 're_fake_only', emailFrom: 'CohortFlow <noreply@example.test>',
       amountCents: 1900,
+      aiProvider: 'openai', aiBaseUrl: 'https://ai.example.test',
+      aiApiKey: 'fake_ai_key_for_tests_only', aiModel: 'stub-model',
     },
     stripe: createStripeClient({ secretKey: 'sk_test_fake_only', fetchImpl: fakeFetch }),
   });
@@ -103,7 +112,11 @@ test('real preview -> refuse scan -> checkout -> signed webhook -> pack PDF + si
 
     const paid = await (await fetch(base + '/api/pack', { headers: { Authorization: `Bearer ${co.accessToken}` } })).json();
     assert.equal(paid.pack.modules.length, 3);
+    assert.equal(paid.pack.generatedBy, 'ai');
+    assert.match(paid.pack.title, /CIRCLE in practice/);
     assert.match(paid.pack.citation, /2602\.24055v1/);
+    assert.ok(aiCalls.length >= 1);
+    assert.ok(!JSON.stringify(aiCalls[0].init.body).includes('lecturer@example.test'));
     const pdfRes = await fetch(base + '/api/pack.pdf', { headers: { Authorization: `Bearer ${co.accessToken}` } });
     assert.equal(pdfRes.status, 200);
     const pdf = Buffer.from(await pdfRes.arrayBuffer());

@@ -5,7 +5,7 @@
 import { createServer } from 'node:http';
 import * as core from '../core/index.mjs';
 import { createApp } from './app.mjs';
-import { configFromEnv, missingStripeEnv } from './config.mjs';
+import { configFromEnv, missingAiEnv, missingStripeEnv } from './config.mjs';
 import { missingEmailEnv } from './email.mjs';
 import { createStoreFromEnv } from './store.mjs';
 
@@ -22,8 +22,9 @@ const missingMail = missingEmailEnv(config);
 if (missingMail.length) {
   console.warn(`Download email not configured yet (missing: ${missingMail.join(', ')}). Payment can still unlock the in-browser pack.`);
 }
-if (!config.aiApiKey) {
-  console.log('AI adapter is off: workshop packs are built extractively from the uploaded PDF.');
+const missingAi = missingAiEnv(config);
+if (missingAi.length) {
+  console.warn(`AI adapter not configured yet (missing: ${missingAi.join(', ')}). Checkout will return 503; extractive fallback is not sold.`);
 }
 
 const server = createServer(createApp({ store, core, config }));

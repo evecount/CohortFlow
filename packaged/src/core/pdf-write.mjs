@@ -78,11 +78,18 @@ export function writeWorkshopPdf(pack) {
     (mod.takeaways || []).forEach((t) => add(`- ${t}`));
     add('Exercise', { size: 12, gap: 15 });
     add(mod.exercise?.prompt || '');
+    if (mod.exercise?.debrief) add(`Debrief: ${mod.exercise.debrief}`);
     add('Slide outline', { size: 12, gap: 15 });
     for (const slide of mod.slides || []) {
       add(slide.heading, { size: 11, gap: 14 });
       (slide.bullets || []).forEach((b) => add(`- ${b}`));
+      if (slide.visualDescription) add(`Visual: ${slide.visualDescription}`, { size: 10, gap: 13 });
     }
+  }
+  if (pack.facilitatorNotes) {
+    blank();
+    add('Facilitator notes', { size: 14, gap: 18 });
+    add(pack.facilitatorNotes);
   }
   blank();
   add(pack.disclaimer || '', { size: 9, gap: 12 });

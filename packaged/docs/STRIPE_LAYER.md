@@ -19,6 +19,7 @@ are left to the Dashboard.
 ## Rules
 
 - PDF is validated before checkout. Scanned files never reach Stripe.
+- Checkout also requires the AI adapter. A missing key returns 503; the product does not sell an extractive fallback pack.
 - Answers, extracted text, and email stay on the server. Stripe metadata carries
   `orderId` only.
 - Fulfil only when `payment_status` is `paid` and amount/currency match.

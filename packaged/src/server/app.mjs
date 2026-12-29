@@ -10,7 +10,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DEFAULTS, missingStripeEnv } from './config.mjs';
+import { DEFAULTS, missingAiEnv, missingStripeEnv } from './config.mjs';
 import { createMemoryStore } from './store.mjs';
 import { createStripeClient, verifyWebhookSignature } from './stripe.mjs';
 import { downloadUrl, sendDownloadEmail, verifyDownloadToken } from './email.mjs';
@@ -216,9 +216,14 @@ export function createApp({
   async function ensurePack(order) {
     if (order.pack && order.packStatus === 'ready') return order.pack;
     try {
-      const pack = core.generatePaidWorkshop
-        ? await core.generatePaidWorkshop(order.answers, { config: cfg, fetchImpl: fetchImpl ?? globalThis.fetch, preview: false })
-        : core.generateWorkshop(order.answers, { preview: false });
+      if (!core.generatePaidWorkshop) {
+        const err = new Error('Paid workshop generation is not available.');
+        err.code = 'ai_not_configured';
+        throw err;
+      }
+      const pack = await core.generatePaidWorkshop(order.answers, {
+        config: cfg, fetchImpl: fetchImpl ?? globalThis.fetch, preview: false,
+      });
       await store.updateOrder(order.id, { pack, packStatus: 'ready', generationError: null });
       return pack;
     } catch (err) {
@@ -275,6 +280,10 @@ export function createApp({
     const missing = missingStripeEnv(cfg);
     if (missing.length) {
       return fail(res, 503, 'stripe_not_configured', 'Payments are not configured yet. Nothing has been charged.', { missing });
+    }
+    const missingAi = missingAiEnv(cfg);
+    if (missingAi.length) {
+      return fail(res, 503, 'ai_not_configured', 'Workshop generation is not configured yet. Nothing has been charged.', { missing: missingAi });
     }
 
     const accessToken = randomBytes(32).toString('base64url');
@@ -472,6 +481,7 @@ export function createApp({
         return sendJson(res, 200, {
           ok: true, service: 'cohortflow',
           stripeConfigured: missingStripeEnv(cfg).length === 0,
+          aiConfigured: missingAiEnv(cfg).length === 0,
         });
       }
       if (route === 'POST /api/preview') return await handlePreview(req, res);

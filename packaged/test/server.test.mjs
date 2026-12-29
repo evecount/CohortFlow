@@ -135,6 +135,9 @@ async function startApp(overrides = {}) {
     emailFrom: 'CohortFlow <noreply@example.test>',
     amountCents: 1900,
     currency: 'usd',
+    aiProvider: 'gemini',
+    aiApiKey: 'fake_ai_key_for_tests_only',
+    aiModel: 'stub-model',
     rateLimits: {
       preview: { limit: 1000, windowMs: 600_000 },
       checkout: { limit: 1000, windowMs: 600_000 },
@@ -200,6 +203,18 @@ test('health and preview work without Stripe env; checkout fails clearly', async
     assert.equal(body.error, 'stripe_not_configured');
     assert.match(body.message, /Nothing has been charged/);
     assert.ok(body.missing.includes('STRIPE_SECRET_KEY'));
+    assert.equal(app.stripeCalls.length, 0);
+  } finally { await app.close(); }
+});
+
+test('checkout refuses to sell when the AI key is missing', async () => {
+  const app = await startApp({ config: { aiApiKey: '', aiModel: 'stub-model' } });
+  try {
+    const { res, body } = await checkout(app);
+    assert.equal(res.status, 503);
+    assert.equal(body.error, 'ai_not_configured');
+    assert.match(body.message, /Nothing has been charged/);
+    assert.ok(body.missing.includes('COHORTFLOW_AI_API_KEY'));
     assert.equal(app.stripeCalls.length, 0);
   } finally { await app.close(); }
 });

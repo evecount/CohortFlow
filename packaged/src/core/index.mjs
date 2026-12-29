@@ -3,4 +3,4 @@ export { inspectPdf, decodePdfPayload, extractCitationHints, citationFromHints }
 export { validateAnswers } from './validate.mjs';
 export { generateWorkshop, workshopPlainText, DISCLAIMER } from './workshop.mjs';
 export { writeWorkshopPdf } from './pdf-write.mjs';
-export { generatePaidWorkshop, aiConfigured, missingAiEnv } from './ai.mjs';
+export { generatePaidWorkshop, aiConfigured, missingAiEnv, assertPaidPackQuality } from './ai.mjs';

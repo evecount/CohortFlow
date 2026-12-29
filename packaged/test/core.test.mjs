@@ -8,6 +8,7 @@ import {
   generatePaidWorkshop, LIMITS,
 } from '../src/core/index.mjs';
 import { makeTextPdf, makeScannedPdf, SAMPLE_PAPER } from './pdf-fixture.mjs';
+import { stubAiResponse, stubPaidPackJson } from './stub-pack.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -101,42 +102,101 @@ test('citation never invents a DOI that is absent from the document', () => {
 
 test('writeWorkshopPdf returns a PDF containing pack text', () => {
   const checked = validateAnswers(answersFrom(makeTextPdf(SAMPLE_PAPER)));
-  const pdf = writeWorkshopPdf(generateWorkshop(checked.answers));
+  const pdf = writeWorkshopPdf({
+    ...stubPaidPackJson({ modules: 4 }),
+    citation: checked.answers.citation,
+    audience: checked.answers.audience,
+    durationLabel: 'Half day',
+    agenda: [{ minutes: 10, title: 'Opening' }],
+    disclaimer: 'Grounded in the uploaded document.',
+  });
   assert.equal(pdf.subarray(0, 4).toString(), '%PDF');
   assert.match(pdf.toString('latin1'), /Learning outcomes/);
-  assert.match(pdf.toString('latin1'), /Workshop pack|CIRCLE/);
+  assert.match(pdf.toString('latin1'), /CIRCLE in practice/);
 });
 
-test('optional AI adapter is unused for preview and stubbed for paid generation', async () => {
+test('paid generation refuses to run without an AI key and never uses extractive fallback', async () => {
   const checked = validateAnswers(answersFrom(makeTextPdf(SAMPLE_PAPER)));
-  let calls = 0;
-  const fetchImpl = async () => {
-    calls += 1;
-    return new Response(JSON.stringify({
-      choices: [{ message: { content: JSON.stringify({
-        title: 'Stub workshop',
-        summary: 'Stub summary from the paper.',
-        outcomes: ['Explain CIRCLE from the uploaded paper.'],
-        modules: [{ title: 'Shift', takeaways: ['Organizations want to identify viable AI use cases in advance and convert pilot deployments into durable successes.'], exercise: { prompt: 'Apply it.', sourceQuote: 'Organizations want to identify viable AI use cases in advance and convert pilot deployments into durable successes.' }, slides: [{ heading: 'Shift', bullets: ['Field testing'] }] }],
-      }) } }],
-    }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-  };
-  const preview = await generatePaidWorkshop(checked.answers, {
-    preview: true,
-    config: { aiBaseUrl: 'https://ai.example.test', aiApiKey: 'fake', aiModel: 'stub' },
-    fetchImpl,
-  });
-  assert.equal(calls, 0);
+  await assert.rejects(
+    () => generatePaidWorkshop(checked.answers, { config: {}, preview: false }),
+    /not configured/,
+  );
+});
+
+test('preview generation stays local; paid generation uses a stubbed AI response', async () => {
+  const checked = validateAnswers(answersFrom(makeTextPdf(SAMPLE_PAPER), { duration: '90' }));
+  const preview = generateWorkshop(checked.answers, { preview: true });
   assert.ok(preview.sampleModule);
+
+  let calls = 0;
+  const fetchImpl = async (url) => {
+    calls += 1;
+    assert.match(String(url), /generateContent|chat\/completions/);
+    return new Response(JSON.stringify(stubAiResponse(url, { modules: 3 })), {
+      status: 200, headers: { 'Content-Type': 'application/json' },
+    });
+  };
+  await assert.rejects(
+    () => generatePaidWorkshop(checked.answers, {
+      preview: true,
+      config: { aiProvider: 'gemini', aiApiKey: 'fake', aiModel: 'stub' },
+      fetchImpl,
+    }),
+    /Preview does not use/,
+  );
+  assert.equal(calls, 0);
 
   const paid = await generatePaidWorkshop(checked.answers, {
     preview: false,
-    config: { aiBaseUrl: 'https://ai.example.test', aiApiKey: 'fake', aiModel: 'stub' },
+    config: { aiProvider: 'openai', aiBaseUrl: 'https://ai.example.test', aiApiKey: 'fake', aiModel: 'stub' },
     fetchImpl,
   });
   assert.equal(calls, 1);
-  assert.equal(paid.title, 'Stub workshop');
+  assert.equal(paid.generatedBy, 'ai');
+  assert.equal(paid.modules.length, 3);
+  assert.match(paid.summary, /clinical educators/);
   assert.equal(paid.citation, checked.answers.citation);
+  assert.ok(paid.modules[0].exercise.prompt.length > 40);
+  assert.doesNotMatch(paid.outcomes[0], /^Participants \(clinical educators\) can explain this point from the paper:/);
+});
+
+test('paid generation rejects a stub that invents a DOI or mostly copies the paper', async () => {
+  const checked = validateAnswers(answersFrom(makeTextPdf(SAMPLE_PAPER), { duration: '90' }));
+  const copied = {
+    title: 'Copied',
+    summary: 'This summary is long enough to pass the thin-summary check for a paid workshop pack used in tests.',
+    outcomes: [
+      'Decision-makers lack systematic evidence about AI behaviour under real-world user variability.',
+      'Organizations want to identify viable AI use cases in advance and convert pilot deployments into durable successes.',
+      'Field testing, red teaming, and longitudinal studies produce systematic knowledge that is comparable across sites yet sensitive to local context.',
+    ],
+    modules: [1, 2, 3].map((n) => ({
+      title: `M${n}`,
+      takeaways: [
+        'Decision-makers lack systematic evidence about AI behaviour under real-world user variability.',
+        'Organizations want to identify viable AI use cases in advance and convert pilot deployments into durable successes.',
+      ],
+      exercise: { prompt: 'Discuss the paper with the group for twenty minutes and write notes.', sourceQuote: 'Decision-makers lack systematic evidence about AI behaviour under real-world user variability.' },
+      slides: [{ heading: 'A', bullets: ['one'] }, { heading: 'B', bullets: ['two'] }],
+    })),
+  };
+  await assert.rejects(
+    () => generatePaidWorkshop(checked.answers, {
+      config: { aiProvider: 'openai', aiBaseUrl: 'https://ai.example.test', aiApiKey: 'fake', aiModel: 'stub' },
+      fetchImpl: async () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(copied) } }] }), { status: 200 }),
+    }),
+    /mostly repeat/,
+  );
+
+  const invented = stubPaidPackJson({ modules: 3 });
+  invented.summary += ' See doi:10.9999/invented-not-in-paper.';
+  await assert.rejects(
+    () => generatePaidWorkshop(checked.answers, {
+      config: { aiProvider: 'openai', aiBaseUrl: 'https://ai.example.test', aiApiKey: 'fake', aiModel: 'stub' },
+      fetchImpl: async () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(invented) } }] }), { status: 200 }),
+    }),
+    /invented a citation/,
+  );
 });
 
 test('sample academic PDF in the original repo extracts as readable text', () => {

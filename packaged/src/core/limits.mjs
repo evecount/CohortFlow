@@ -11,7 +11,7 @@ export const LIMITS = Object.freeze({
   maxEmailChars: 200,
   maxFilenameChars: 180,
   maxAiInputChars: 24_000,
-  maxAiOutputTokens: 2500,
+  maxAiOutputTokens: 4000,
   previewModuleCount: 1,
 });
 

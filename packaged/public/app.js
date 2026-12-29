@@ -97,9 +97,19 @@
       var takes = document.createElement("ul");
       fillList(takes, mod.takeaways, "li");
       wrap.appendChild(takes);
+      var exLabel = document.createElement("p");
+      var exStrong = document.createElement("strong");
+      exStrong.textContent = "Exercise";
+      exLabel.appendChild(exStrong);
+      wrap.appendChild(exLabel);
       var ex = document.createElement("p");
       ex.textContent = mod.exercise.prompt;
       wrap.appendChild(ex);
+      var slidesLabel = document.createElement("p");
+      var slStrong = document.createElement("strong");
+      slStrong.textContent = "Slide outline";
+      slidesLabel.appendChild(slStrong);
+      wrap.appendChild(slidesLabel);
       (mod.slides || []).forEach(function (slide) {
         var sh = document.createElement("p");
         sh.textContent = slide.heading;
@@ -108,8 +118,18 @@
         fillList(sb, slide.bullets, "li");
         wrap.appendChild(sb);
       });
+      if (mod.exercise && mod.exercise.debrief) {
+        var deb = document.createElement("p");
+        deb.textContent = "Debrief: " + mod.exercise.debrief;
+        wrap.appendChild(deb);
+      }
       card("Module " + mod.n, wrap);
     });
+    if (pack.facilitatorNotes) {
+      var notes = document.createElement("p");
+      notes.textContent = pack.facilitatorNotes;
+      card("Facilitator notes", notes);
+    }
   }
 
   $("btn-start").onclick = function () { show("screen-form"); };

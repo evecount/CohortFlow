@@ -12,7 +12,9 @@ export const DEFAULTS = Object.freeze({
   successPath: '/success.html',
   cancelPath: '/?checkout=cancelled',
   aiMaxInputChars: 24_000,
-  aiMaxOutputTokens: 2500,
+  aiMaxOutputTokens: 4000,
+  aiProvider: 'gemini',
+  aiModel: 'gemini-3.5-flash-lite',
   rateLimits: Object.freeze({
     preview: Object.freeze({ limit: 20, windowMs: 10 * 60 * 1000 }),
     checkout: Object.freeze({ limit: 10, windowMs: 10 * 60 * 1000 }),
@@ -41,9 +43,10 @@ export function configFromEnv(env = process.env) {
     resendApiKey: env.RESEND_API_KEY || '',
     emailFrom: env.EMAIL_FROM || '',
     downloadLinkSecret: env.DOWNLOAD_LINK_SECRET || '',
+    aiProvider: (env.COHORTFLOW_AI_PROVIDER || DEFAULTS.aiProvider).toLowerCase(),
     aiBaseUrl: env.COHORTFLOW_AI_BASE_URL || '',
-    aiApiKey: env.COHORTFLOW_AI_API_KEY || '',
-    aiModel: env.COHORTFLOW_AI_MODEL || '',
+    aiApiKey: env.COHORTFLOW_AI_API_KEY || env.GEMINI_API_KEY || '',
+    aiModel: env.COHORTFLOW_AI_MODEL || DEFAULTS.aiModel,
     aiMaxInputChars: positiveInt(env.COHORTFLOW_AI_MAX_INPUT_CHARS, DEFAULTS.aiMaxInputChars),
     aiMaxOutputTokens: positiveInt(env.COHORTFLOW_AI_MAX_OUTPUT_TOKENS, DEFAULTS.aiMaxOutputTokens),
   };
@@ -56,5 +59,15 @@ export function missingStripeEnv(config) {
   if (!config.stripeWebhookSecret) missing.push('STRIPE_WEBHOOK_SECRET');
   if (!config.priceStandard) missing.push('STRIPE_PRICE_COHORTFLOW');
   if (!config.publicBaseUrl) missing.push('PUBLIC_BASE_URL');
+  return missing;
+}
+
+export function missingAiEnv(config) {
+  const missing = [];
+  if (!config.aiApiKey) missing.push('COHORTFLOW_AI_API_KEY');
+  if (!config.aiModel) missing.push('COHORTFLOW_AI_MODEL');
+  if (String(config.aiProvider || 'gemini').toLowerCase() === 'openai' && !config.aiBaseUrl) {
+    missing.push('COHORTFLOW_AI_BASE_URL');
+  }
   return missing;
 }

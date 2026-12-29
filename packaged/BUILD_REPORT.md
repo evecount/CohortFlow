@@ -1,9 +1,9 @@
 # CohortFlow packaged build report
 
 Local packaged product in `packaged/`. Original app untouched. No merge, deploy,
-or live Stripe/Resend calls.
+or live Stripe/Resend/AI calls.
 
-Default generation is extractive ($0 model cost). Optional AI adapter is off
-unless configured. Tests use fakes only. `npm test`: 24/24 pass.
+Paid packs use a capped AI adapter. Missing key blocks checkout. Preview is a
+free structural sketch. Tests use fakes only. `npm test`: 27/27 pass.
 
 Refund policy is a marked placeholder for the owner.
