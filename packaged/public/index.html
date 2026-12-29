@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Turn a paper into a workshop pack. One payment, no subscription.">
+<title>CohortFlow: turn a paper into a workshop</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="wrap">
+  <header class="brand">
+    <span class="mark" aria-hidden="true"></span>
+    <span>CohortFlow</span>
+  </header>
+
+  <section id="screen-home" class="screen active">
+    <p class="kicker">For lecturers and trainers</p>
+    <h1>Turn this paper into a workshop.</h1>
+    <p class="lead">Upload a text PDF, set the audience and length, and get a pack with learning outcomes, an agenda, exercises and a slide outline.</p>
+    <ol class="steps">
+      <li>Upload a paper you have the right to use.</li>
+      <li>See a free structural preview of the paper.</li>
+      <li>Pay US$19 once for a designed workshop pack as a PDF.</li>
+    </ol>
+    <p class="price">US$19 one-time. No subscription.</p>
+    <button class="btn" id="btn-start" type="button">Turn this into a workshop</button>
+  </section>
+
+  <section id="screen-form" class="screen">
+    <h1>Your paper</h1>
+    <form id="pack-form">
+      <label class="field">PDF of the paper
+        <input id="pdf" name="pdf" type="file" accept="application/pdf,.pdf" required>
+        <span class="hint">Text PDFs only. Max 8 MB and 40 pages. Scanned files are refused before payment.</span>
+      </label>
+      <label class="field">Audience
+        <input id="audience" name="audience" type="text" maxlength="120" placeholder="e.g. final-year nursing students" required>
+      </label>
+      <label class="field">Workshop length
+        <select id="duration" name="duration" required>
+          <option value="90">90 minutes</option>
+          <option value="half_day">Half day</option>
+          <option value="full_day">Full day</option>
+        </select>
+      </label>
+      <label class="field">Email for the download link
+        <input id="email" name="email" type="email" maxlength="200" required>
+      </label>
+      <label class="check">
+        <input id="rights" name="rights" type="checkbox">
+        <span>I confirm I have the right to upload this document and use it to build a workshop.</span>
+      </label>
+      <p class="error" id="form-error" hidden></p>
+      <button class="btn" id="btn-preview" type="submit">Turn this into a workshop</button>
+      <button class="btn ghost" id="btn-back" type="button">Back</button>
+    </form>
+  </section>
+
+  <section id="screen-preview" class="screen">
+    <h1>Free preview</h1>
+    <p class="lead" id="preview-meta"></p>
+    <p class="hint">This free preview is a short structural sketch. The paid pack is written as a workshop a lecturer can run.</p>
+    <article class="card">
+      <h2>Source</h2>
+      <p id="preview-citation"></p>
+    </article>
+    <article class="card">
+      <h2>Learning outcomes</h2>
+      <ol id="preview-outcomes"></ol>
+    </article>
+    <article class="card">
+      <h2>Agenda</h2>
+      <ul id="preview-agenda"></ul>
+    </article>
+    <article class="card">
+      <h2>First module</h2>
+      <div id="preview-module"></div>
+      <p id="preview-remaining" class="hint"></p>
+    </article>
+    <article class="card pay">
+      <h2>Full workshop pack</h2>
+      <p>The paid pack is a designed workshop: rewritten outcomes, timed modules, practical exercises and a slide outline. It is not a paste of sentences from the PDF.</p>
+      <p class="price">US$19 one-time</p>
+      <p class="hint">After payment, a signed download link is emailed to you. If generation fails, you can retry without paying again.</p>
+      <button class="btn" id="btn-checkout" type="button">Continue to checkout</button>
+      <p class="error" id="checkout-error" hidden></p>
+    </article>
+    <button class="btn ghost" id="btn-edit" type="button">Edit details</button>
+  </section>
+
+  <section id="screen-status" class="screen">
+    <h1>Checking your order</h1>
+    <p id="status-message" class="lead">Waiting for payment confirmation.</p>
+    <button class="btn" id="btn-status-retry" type="button" hidden>Check again</button>
+  </section>
+
+  <section id="screen-pack" class="screen">
+    <h1 id="pack-title">Your workshop pack</h1>
+    <p class="lead" id="pack-meta"></p>
+    <div class="row">
+      <button class="btn" id="btn-download" type="button">Download PDF</button>
+      <button class="btn ghost" id="btn-print" type="button">Print</button>
+      <button class="btn ghost" id="btn-retry-gen" type="button" hidden>Retry generation</button>
+    </div>
+    <p class="error" id="pack-error" hidden></p>
+    <div id="pack-body"></div>
+  </section>
+
+  <footer>
+    <p>CohortFlow by Eve Count. Digital workshop pack from your uploaded paper.</p>
+    <p><button class="link" type="button" data-legal="refunds">Refunds</button></p>
+  </footer>
+</main>
+
+<dialog id="legal">
+  <h2>Refunds</h2>
+  <p><strong>PLACEHOLDER FOR THE OWNER:</strong> refund-policy wording is not set in this build. Do not treat this paragraph as a published policy.</p>
+  <button class="btn" id="legal-close" type="button">Close</button>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
