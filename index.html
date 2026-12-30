@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Turn a paper into a workshop pack in your browser. Deterministic local parsing, US$19 one-time, no subscription.">
+<title>CohortFlow: turn a paper into a workshop</title>
+<link rel="icon" href="favicon.ico">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="wrap">
+  <header class="brand">
+    <span class="mark" aria-hidden="true"></span>
+    <span>CohortFlow</span>
+  </header>
+
+  <p id="unlock-banner" class="banner" hidden></p>
+
+  <section id="screen-home" class="screen active">
+    <p class="kicker">For lecturers and trainers</p>
+    <h1>Turn this paper into a workshop.</h1>
+    <p class="lead">Upload a text PDF, set the audience and length, and get a pack with learning outcomes, a timed agenda, modules, exercises, and a slide outline.</p>
+    <p class="notice">This page uses deterministic local parsing and rules in your browser. It does not use server-side AI, API keys, or remote generation. After the page loads, building a preview or pack makes zero server calls.</p>
+    <ol class="steps">
+      <li>Upload a paper you have the right to use, or try the sample CIRCLE paper.</li>
+      <li>See a free in-browser preview of the first module.</li>
+      <li>Pay US$19 once to unlock the full pack and download the PDF.</li>
+    </ol>
+    <p class="price">US$19 one-time. No subscription.</p>
+    <button class="btn" id="btn-start" type="button">Turn this into a workshop</button>
+  </section>
+
+  <section id="screen-form" class="screen">
+    <h1>Your paper</h1>
+    <p class="hint">Text PDFs only. Max 8 MB and 40 pages. Parsing stays on this device.</p>
+    <form id="pack-form">
+      <label class="field">PDF of the paper
+        <input id="pdf" name="pdf" type="file" accept="application/pdf,.pdf">
+        <span class="hint" id="file-label"></span>
+      </label>
+      <button class="btn ghost" id="btn-sample" type="button">Use the sample CIRCLE paper</button>
+      <label class="field">Audience
+        <input id="audience" name="audience" type="text" maxlength="120" placeholder="e.g. final-year nursing students" required>
+      </label>
+      <label class="field">Workshop length
+        <select id="duration" name="duration" required>
+          <option value="90">90 minutes</option>
+          <option value="half_day">Half day</option>
+          <option value="full_day">Full day</option>
+        </select>
+      </label>
+      <label class="check">
+        <input id="rights" name="rights" type="checkbox">
+        <span>I confirm I have the right to upload this document and use it to build a workshop.</span>
+      </label>
+      <p class="error" id="form-error" hidden></p>
+      <button class="btn" id="btn-preview" type="submit">See free preview</button>
+      <button class="btn ghost" id="btn-back" type="button">Back</button>
+    </form>
+  </section>
+
+  <section id="screen-preview" class="screen">
+    <h1>Free preview</h1>
+    <p class="lead" id="preview-meta"></p>
+    <p class="hint">This free preview is a structural sketch from local parsing. The paid unlock reveals every module and the downloadable PDF.</p>
+    <article class="card">
+      <h2>Source</h2>
+      <p id="preview-citation"></p>
+    </article>
+    <article class="card">
+      <h2>Summary</h2>
+      <p id="preview-summary"></p>
+    </article>
+    <article class="card">
+      <h2>Learning outcomes</h2>
+      <ol id="preview-outcomes"></ol>
+    </article>
+    <article class="card">
+      <h2>Timed agenda</h2>
+      <ul id="preview-agenda"></ul>
+    </article>
+    <article class="card">
+      <h2>First module</h2>
+      <div id="preview-module"></div>
+      <p id="preview-remaining" class="hint"></p>
+    </article>
+    <article class="card pay" id="pay-actions">
+      <h2>Full workshop pack</h2>
+      <p>Unlock every module, exercise, slide outline, and the downloadable PDF. Generation stays in this browser after payment returns.</p>
+      <p class="price">US$19 one-time</p>
+      <p class="hint">Checkout opens Stripe. After payment, Stripe returns you to this site so the saved paper can unlock immediately. Digital packs are not refunded after download. Support: <span id="support-email">gwen@evecount.com</span>.</p>
+      <button class="btn" id="btn-checkout" type="button">Pay US$19 with Stripe</button>
+      <p class="error" id="checkout-error" hidden></p>
+    </article>
+    <article class="card pay" id="unlocked-actions" hidden>
+      <h2>Full pack unlocked</h2>
+      <p>This browser already has the paid unlock. Open the full pack to review every module and download the PDF.</p>
+      <button class="btn" id="btn-view-pack" type="button">Open full pack</button>
+    </article>
+    <button class="btn ghost" id="btn-edit" type="button">Edit details</button>
+  </section>
+
+  <section id="screen-pack" class="screen">
+    <h1 id="pack-title">Your workshop pack</h1>
+    <p class="lead" id="pack-meta"></p>
+    <div class="row">
+      <button class="btn" id="btn-download" type="button">Download PDF</button>
+      <button class="btn ghost" id="btn-print" type="button">Print</button>
+    </div>
+    <p class="error" id="pack-error" hidden></p>
+    <div id="pack-body"></div>
+  </section>
+
+  <footer>
+    <p>CohortFlow by Eve Count. Digital workshop pack from your uploaded paper. Built with deterministic local parsing and rules, not server-side AI.</p>
+    <p>Support: <a href="mailto:gwen@evecount.com">gwen@evecount.com</a></p>
+    <p>
+      <button class="link" type="button" data-legal="refunds">Refunds</button>
+      ·
+      <button class="link" type="button" data-legal="support">Support</button>
+    </p>
+  </footer>
+</main>
+
+<dialog id="legal">
+  <h2 id="legal-title">Refunds</h2>
+  <div id="legal-refunds">
+    <p>CohortFlow sells a digital workshop pack that is unlocked in your browser. There are no refunds after the full pack has been downloaded.</p>
+    <p>If you paid and cannot unlock or download the pack, email <span id="support-email-2">gwen@evecount.com</span> with the address used at checkout and we will help.</p>
+  </div>
+  <div id="legal-support" hidden>
+    <p>Email <a href="mailto:gwen@evecount.com">gwen@evecount.com</a> for unlock or download problems. Include the email used at Stripe checkout.</p>
+  </div>
+  <button class="btn" id="legal-close" type="button">Close</button>
+</dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
